@@ -1,0 +1,585 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user profile containing PII and customer/provider preferences. Accessible only by the owning user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["customer", "provider"]
+        },
+        "preferredCategories": {
+          "type": "array",
+          "description": "Up to 5 preferred service categories for smart matching"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "fullName",
+        "email",
+        "phone",
+        "city",
+        "neighborhood",
+        "accountType",
+        "preferredCategories",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserNotification": {
+      "title": "UserNotification",
+      "description": "In-app notification for waitlist matches and booking confirmations.",
+      "type": "object",
+      "properties": {
+        "notificationId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "message": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 400
+        },
+        "slotId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "type": {
+          "type": "string",
+          "enum": ["waitlist_match", "booking_confirmed", "slot_published"]
+        },
+        "read": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "notificationId",
+        "userId",
+        "title",
+        "message",
+        "slotId",
+        "type",
+        "read",
+        "createdAt"
+      ]
+    },
+    "ProviderProfile": {
+      "title": "ProviderProfile",
+      "description": "Publicly discoverable Bengaluru service provider business profile without private owner PII.",
+      "type": "object",
+      "properties": {
+        "providerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Salons & Spas",
+            "Fitness Trainers",
+            "Tutors & Coaching",
+            "Consultants",
+            "Repair & Maintenance"
+          ]
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewCount": {
+          "type": "number"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "isPublished": {
+          "type": "boolean"
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "providerId",
+        "ownerId",
+        "businessName",
+        "category",
+        "city",
+        "neighborhood",
+        "address",
+        "lat",
+        "lng",
+        "description",
+        "rating",
+        "reviewCount",
+        "verified",
+        "isPublished",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AppointmentSlot": {
+      "title": "AppointmentSlot",
+      "description": "A cancelled or newly released appointment slot listed by a provider.",
+      "type": "object",
+      "properties": {
+        "slotId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "providerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Salons & Spas",
+            "Fitness Trainers",
+            "Tutors & Coaching",
+            "Consultants",
+            "Repair & Maintenance"
+          ]
+        },
+        "serviceTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "lat": {
+          "type": "number"
+        },
+        "lng": {
+          "type": "number"
+        },
+        "startTimeIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "dateStr": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "timeStr": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "durationMins": {
+          "type": "number"
+        },
+        "originalPrice": {
+          "type": "number"
+        },
+        "discountedPrice": {
+          "type": "number"
+        },
+        "discountPercent": {
+          "type": "number"
+        },
+        "dynamicDiscountEnabled": {
+          "type": "boolean"
+        },
+        "cancellationReason": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": ["available", "booked", "cancelled"]
+        },
+        "bookedByUserId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "bookingId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "rating": {
+          "type": "number"
+        },
+        "reviewCount": {
+          "type": "number"
+        },
+        "verified": {
+          "type": "boolean"
+        },
+        "isDemo": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "slotId",
+        "providerId",
+        "ownerId",
+        "businessName",
+        "category",
+        "serviceTitle",
+        "city",
+        "neighborhood",
+        "address",
+        "lat",
+        "lng",
+        "startTimeIso",
+        "dateStr",
+        "timeStr",
+        "durationMins",
+        "originalPrice",
+        "discountedPrice",
+        "discountPercent",
+        "dynamicDiscountEnabled",
+        "cancellationReason",
+        "status",
+        "bookedByUserId",
+        "bookingId",
+        "rating",
+        "reviewCount",
+        "verified",
+        "isDemo",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "BookingRecord": {
+      "title": "BookingRecord",
+      "description": "Confirmed customer reservation linked atomically to an appointment slot.",
+      "type": "object",
+      "properties": {
+        "bookingId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "bookingCode": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "slotId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "customerName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "providerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "providerOwnerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "businessName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "serviceTitle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "dateStr": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "timeStr": {
+          "type": "string",
+          "maxLength": 20
+        },
+        "startTimeIso": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "originalPrice": {
+          "type": "number"
+        },
+        "paidPrice": {
+          "type": "number"
+        },
+        "savings": {
+          "type": "number"
+        },
+        "paymentMethod": {
+          "type": "string",
+          "enum": ["UPI (Demo)", "PhonePe (Demo)", "Card (Demo)"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["confirmed", "completed", "cancelled"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "bookingId",
+        "bookingCode",
+        "slotId",
+        "customerId",
+        "customerName",
+        "providerId",
+        "providerOwnerId",
+        "businessName",
+        "serviceTitle",
+        "category",
+        "neighborhood",
+        "address",
+        "dateStr",
+        "timeStr",
+        "startTimeIso",
+        "originalPrice",
+        "paidPrice",
+        "savings",
+        "paymentMethod",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "WaitlistEntry": {
+      "title": "WaitlistEntry",
+      "description": "Customer waitlist subscription for a category and neighborhood.",
+      "type": "object",
+      "properties": {
+        "waitlistId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "category": {
+          "type": "string",
+          "enum": [
+            "Salons & Spas",
+            "Fitness Trainers",
+            "Tutors & Coaching",
+            "Consultants",
+            "Repair & Maintenance"
+          ]
+        },
+        "neighborhood": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "maxPrice": {
+          "type": "number"
+        },
+        "preferredTime": {
+          "type": "string",
+          "enum": [
+            "Any Time",
+            "Morning (6 AM - 12 PM)",
+            "Afternoon (12 PM - 5 PM)",
+            "Evening (5 PM - 10 PM)"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "notified"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "waitlistId",
+        "userId",
+        "userName",
+        "category",
+        "neighborhood",
+        "maxPrice",
+        "preferredTime",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles with PII isolated to owner only."
+    },
+    "/users/{userId}/notifications/{notificationId}": {
+      "schema": { "$ref": "#/entities/UserNotification" },
+      "description": "In-app notifications scoped strictly to the owning user."
+    },
+    "/providers/{providerId}": {
+      "schema": { "$ref": "#/entities/ProviderProfile" },
+      "description": "Public service provider business directory."
+    },
+    "/slots/{slotId}": {
+      "schema": { "$ref": "#/entities/AppointmentSlot" },
+      "description": "Available, booked, and cancelled appointment slots."
+    },
+    "/bookings/{bookingId}": {
+      "schema": { "$ref": "#/entities/BookingRecord" },
+      "description": "Confirmed customer bookings visible only to customer and provider owner."
+    },
+    "/waitlists/{waitlistId}": {
+      "schema": { "$ref": "#/entities/WaitlistEntry" },
+      "description": "Customer waitlist registrations visible only to the owning customer."
+    }
+  }
+}

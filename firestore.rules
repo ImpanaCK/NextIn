@@ -1,0 +1,467 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidCategory(cat) {
+      return cat in [
+        'Salons & Spas',
+        'Fitness Trainers',
+        'Tutors & Coaching',
+        'Consultants',
+        'Repair & Maintenance'
+      ];
+    }
+
+    function isValidCategoryList(list) {
+      return list is list &&
+        list.size() <= 5 &&
+        (list.size() == 0 || (list[0] is string && isValidCategory(list[0])));
+    }
+
+    // --- Validation Blueprints ---
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'userId', 'fullName', 'email', 'phone', 'city', 'neighborhood',
+          'accountType', 'preferredCategories', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'userId', 'fullName', 'email', 'phone', 'city', 'neighborhood',
+          'accountType', 'preferredCategories', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.fullName is string && data.fullName.size() >= 2 && data.fullName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.phone is string && data.phone.size() <= 20 &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80 &&
+        data.accountType in ['customer', 'provider'] &&
+        isValidCategoryList(data.preferredCategories) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidNotification(data) {
+      return data.keys().hasAll([
+          'notificationId', 'userId', 'title', 'message', 'slotId', 'type', 'read', 'createdAt'
+        ]) &&
+        data.keys().hasOnly([
+          'notificationId', 'userId', 'title', 'message', 'slotId', 'type', 'read', 'createdAt'
+        ]) &&
+        isValidId(data.notificationId) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 140 &&
+        data.message is string && data.message.size() >= 1 && data.message.size() <= 400 &&
+        data.slotId is string && data.slotId.size() <= 128 &&
+        data.type in ['waitlist_match', 'booking_confirmed', 'slot_published'] &&
+        data.read is bool &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidProviderProfile(data) {
+      return data.keys().hasAll([
+          'providerId', 'ownerId', 'businessName', 'category', 'city', 'neighborhood',
+          'address', 'lat', 'lng', 'description', 'rating', 'reviewCount',
+          'verified', 'isPublished', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'providerId', 'ownerId', 'businessName', 'category', 'city', 'neighborhood',
+          'address', 'lat', 'lng', 'description', 'rating', 'reviewCount',
+          'verified', 'isPublished', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.providerId) &&
+        isValidId(data.ownerId) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        isValidCategory(data.category) &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80 &&
+        data.address is string && data.address.size() >= 4 && data.address.size() <= 200 &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.description is string && data.description.size() <= 500 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+        data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+        data.verified is bool &&
+        data.isPublished is bool &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidSlot(data) {
+      return data.keys().hasAll([
+          'slotId', 'providerId', 'ownerId', 'businessName', 'category', 'serviceTitle',
+          'city', 'neighborhood', 'address', 'lat', 'lng', 'startTimeIso', 'dateStr',
+          'timeStr', 'durationMins', 'originalPrice', 'discountedPrice', 'discountPercent',
+          'dynamicDiscountEnabled', 'cancellationReason', 'status', 'bookedByUserId',
+          'bookingId', 'rating', 'reviewCount', 'verified', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'slotId', 'providerId', 'ownerId', 'businessName', 'category', 'serviceTitle',
+          'city', 'neighborhood', 'address', 'lat', 'lng', 'startTimeIso', 'dateStr',
+          'timeStr', 'durationMins', 'originalPrice', 'discountedPrice', 'discountPercent',
+          'dynamicDiscountEnabled', 'cancellationReason', 'status', 'bookedByUserId',
+          'bookingId', 'rating', 'reviewCount', 'verified', 'isDemo', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.slotId) &&
+        isValidId(data.providerId) &&
+        isValidId(data.ownerId) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        isValidCategory(data.category) &&
+        data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 140 &&
+        data.city is string && data.city.size() >= 2 && data.city.size() <= 60 &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80 &&
+        data.address is string && data.address.size() >= 4 && data.address.size() <= 200 &&
+        data.lat is number && data.lat >= -90 && data.lat <= 90 &&
+        data.lng is number && data.lng >= -180 && data.lng <= 180 &&
+        data.startTimeIso is string && data.startTimeIso.size() >= 10 && data.startTimeIso.size() <= 40 &&
+        data.dateStr is string && data.dateStr.size() >= 8 && data.dateStr.size() <= 20 &&
+        data.timeStr is string && data.timeStr.size() >= 4 && data.timeStr.size() <= 20 &&
+        data.durationMins is number && data.durationMins >= 15 && data.durationMins <= 480 &&
+        data.originalPrice is number && data.originalPrice >= 50 && data.originalPrice <= 100000 &&
+        data.discountedPrice is number && data.discountedPrice >= 50 && data.discountedPrice <= data.originalPrice &&
+        data.discountPercent is number && data.discountPercent >= 0 && data.discountPercent <= 80 &&
+        data.dynamicDiscountEnabled is bool &&
+        data.cancellationReason is string && data.cancellationReason.size() <= 200 &&
+        data.status in ['available', 'booked', 'cancelled'] &&
+        data.bookedByUserId is string && data.bookedByUserId.size() <= 128 &&
+        data.bookingId is string && data.bookingId.size() <= 128 &&
+        data.rating is number && data.rating >= 0 && data.rating <= 5 &&
+        data.reviewCount is number && data.reviewCount >= 0 && data.reviewCount <= 100000 &&
+        data.verified is bool &&
+        data.isDemo is bool &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidBooking(data) {
+      return data.keys().hasAll([
+          'bookingId', 'bookingCode', 'slotId', 'customerId', 'customerName',
+          'providerId', 'providerOwnerId', 'businessName', 'serviceTitle', 'category',
+          'neighborhood', 'address', 'dateStr', 'timeStr', 'startTimeIso',
+          'originalPrice', 'paidPrice', 'savings', 'paymentMethod', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'bookingId', 'bookingCode', 'slotId', 'customerId', 'customerName',
+          'providerId', 'providerOwnerId', 'businessName', 'serviceTitle', 'category',
+          'neighborhood', 'address', 'dateStr', 'timeStr', 'startTimeIso',
+          'originalPrice', 'paidPrice', 'savings', 'paymentMethod', 'status',
+          'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.bookingId) &&
+        data.bookingCode is string && data.bookingCode.size() >= 6 && data.bookingCode.size() <= 32 &&
+        isValidId(data.slotId) &&
+        isValidId(data.customerId) &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        isValidId(data.providerId) &&
+        isValidId(data.providerOwnerId) &&
+        data.businessName is string && data.businessName.size() >= 2 && data.businessName.size() <= 120 &&
+        data.serviceTitle is string && data.serviceTitle.size() >= 2 && data.serviceTitle.size() <= 140 &&
+        data.category is string && data.category.size() >= 2 && data.category.size() <= 60 &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80 &&
+        data.address is string && data.address.size() >= 4 && data.address.size() <= 200 &&
+        data.dateStr is string && data.dateStr.size() >= 8 && data.dateStr.size() <= 20 &&
+        data.timeStr is string && data.timeStr.size() >= 4 && data.timeStr.size() <= 20 &&
+        data.startTimeIso is string && data.startTimeIso.size() >= 10 && data.startTimeIso.size() <= 40 &&
+        data.originalPrice is number && data.originalPrice >= 50 && data.originalPrice <= 100000 &&
+        data.paidPrice is number && data.paidPrice >= 50 && data.paidPrice <= data.originalPrice &&
+        data.savings is number && data.savings >= 0 && data.savings <= data.originalPrice &&
+        data.paymentMethod in ['UPI (Demo)', 'PhonePe (Demo)', 'Card (Demo)'] &&
+        data.status in ['confirmed', 'completed', 'cancelled'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidWaitlist(data) {
+      return data.keys().hasAll([
+          'waitlistId', 'userId', 'userName', 'category', 'neighborhood',
+          'maxPrice', 'preferredTime', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'waitlistId', 'userId', 'userName', 'category', 'neighborhood',
+          'maxPrice', 'preferredTime', 'status', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidId(data.waitlistId) &&
+        isValidId(data.userId) &&
+        data.userId == request.auth.uid &&
+        data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+        isValidCategory(data.category) &&
+        data.neighborhood is string && data.neighborhood.size() >= 2 && data.neighborhood.size() <= 80 &&
+        data.maxPrice is number && data.maxPrice >= 100 && data.maxPrice <= 100000 &&
+        data.preferredTime in [
+          'Any Time',
+          'Morning (6 AM - 12 PM)',
+          'Afternoon (12 PM - 5 PM)',
+          'Evening (5 PM - 10 PM)'
+        ] &&
+        data.status in ['active', 'notified'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    // --- Collection: users (Strict PII Isolation) ---
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == userId &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(userId) &&
+        isOwner(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().email == existing().email &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'fullName', 'phone', 'city', 'neighborhood', 'accountType', 'preferredCategories', 'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Subcollection: notifications (Master Gate enforced)
+      match /notifications/{notificationId} {
+        allow get: if isValidId(userId) &&
+          isValidId(notificationId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow list: if isValidId(userId) &&
+          isOwner(userId) &&
+          resource.data.userId == request.auth.uid &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow create: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(notificationId) &&
+          isOwner(userId) &&
+          isValidNotification(incoming()) &&
+          incoming().notificationId == notificationId &&
+          incoming().createdAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(notificationId) &&
+          isOwner(userId) &&
+          isValidNotification(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().notificationId == existing().notificationId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['read']) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isVerifiedUser() &&
+          isValidId(userId) &&
+          isValidId(notificationId) &&
+          isOwner(userId) &&
+          exists(/databases/$(database)/documents/users/$(userId));
+      }
+    }
+
+    // --- Collection: providers (Public directory, no private PII) ---
+    match /providers/{providerId} {
+      allow get: if isValidId(providerId) &&
+        (existing().isPublished == true || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if resource.data.isPublished == true ||
+        (isSignedIn() && resource.data.ownerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(providerId) &&
+        isValidProviderProfile(incoming()) &&
+        incoming().providerId == providerId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().verified == false &&
+        incoming().reviewCount == 0 &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(providerId) &&
+        isValidProviderProfile(incoming()) &&
+        existing().ownerId == request.auth.uid &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().providerId == existing().providerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'businessName', 'category', 'city', 'neighborhood', 'address',
+          'lat', 'lng', 'description', 'isPublished', 'updatedAt'
+        ]);
+      allow delete: if isVerifiedUser() &&
+        isValidId(providerId) &&
+        existing().ownerId == request.auth.uid;
+    }
+
+    // --- Collection: slots (Marketplace inventory with atomic anti-double-booking) ---
+    match /slots/{slotId} {
+      allow get: if isValidId(slotId) &&
+        (existing().status == 'available' ||
+          (isSignedIn() && (existing().ownerId == request.auth.uid || existing().bookedByUserId == request.auth.uid)));
+      allow list: if resource.data.status == 'available' ||
+        (isSignedIn() && (resource.data.ownerId == request.auth.uid || resource.data.bookedByUserId == request.auth.uid));
+      allow create: if isVerifiedUser() &&
+        isValidId(slotId) &&
+        isValidSlot(incoming()) &&
+        incoming().slotId == slotId &&
+        incoming().ownerId == request.auth.uid &&
+        incoming().status == 'available' &&
+        incoming().bookedByUserId == '' &&
+        incoming().bookingId == '' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/providers/$(incoming().providerId)) &&
+        get(/databases/$(database)/documents/providers/$(incoming().providerId)).data.ownerId == request.auth.uid;
+      allow update: if isVerifiedUser() &&
+        isValidId(slotId) &&
+        isValidSlot(incoming()) &&
+        existing().status == 'available' &&
+        incoming().slotId == existing().slotId &&
+        incoming().providerId == existing().providerId &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Customer books slot atomically with booking record creation
+          (
+            incoming().status == 'booked' &&
+            incoming().bookedByUserId == request.auth.uid &&
+            isValidId(incoming().bookingId) &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'bookedByUserId', 'bookingId', 'updatedAt'
+            ]) &&
+            existsAfter(/databases/$(database)/documents/bookings/$(incoming().bookingId))
+          ) ||
+          // Action 2: Provider updates discount pricing while still available
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().status == 'available' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'discountedPrice', 'discountPercent', 'dynamicDiscountEnabled', 'updatedAt'
+            ])
+          ) ||
+          // Action 3: Provider cancels available listing
+          (
+            existing().ownerId == request.auth.uid &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'status', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerifiedUser() &&
+        isValidId(slotId) &&
+        existing().ownerId == request.auth.uid &&
+        existing().status == 'available';
+    }
+
+    // --- Collection: bookings (Customer & Provider isolated, atomic create with price integrity) ---
+    match /bookings/{bookingId} {
+      allow get: if isSignedIn() &&
+        isValidId(bookingId) &&
+        (existing().customerId == request.auth.uid || existing().providerOwnerId == request.auth.uid);
+      allow list: if isSignedIn() &&
+        (resource.data.customerId == request.auth.uid || resource.data.providerOwnerId == request.auth.uid);
+      allow create: if isVerifiedUser() &&
+        isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        incoming().bookingId == bookingId &&
+        incoming().customerId == request.auth.uid &&
+        incoming().status == 'confirmed' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        exists(/databases/$(database)/documents/slots/$(incoming().slotId)) &&
+        get(/databases/$(database)/documents/slots/$(incoming().slotId)).data.status == 'available' &&
+        get(/databases/$(database)/documents/slots/$(incoming().slotId)).data.ownerId == incoming().providerOwnerId &&
+        get(/databases/$(database)/documents/slots/$(incoming().slotId)).data.providerId == incoming().providerId &&
+        get(/databases/$(database)/documents/slots/$(incoming().slotId)).data.discountedPrice == incoming().paidPrice &&
+        get(/databases/$(database)/documents/slots/$(incoming().slotId)).data.originalPrice == incoming().originalPrice &&
+        getAfter(/databases/$(database)/documents/slots/$(incoming().slotId)).data.status == 'booked' &&
+        getAfter(/databases/$(database)/documents/slots/$(incoming().slotId)).data.bookingId == bookingId;
+      allow update: if isVerifiedUser() &&
+        isValidId(bookingId) &&
+        isValidBooking(incoming()) &&
+        existing().status == 'confirmed' &&
+        incoming().bookingId == existing().bookingId &&
+        incoming().slotId == existing().slotId &&
+        incoming().customerId == existing().customerId &&
+        incoming().providerOwnerId == existing().providerOwnerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time && (
+          // Action 1: Provider marks booking completed
+          (
+            existing().providerOwnerId == request.auth.uid &&
+            incoming().status == 'completed' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          ) ||
+          // Action 2: Customer or provider cancels confirmed booking
+          (
+            (existing().customerId == request.auth.uid || existing().providerOwnerId == request.auth.uid) &&
+            incoming().status == 'cancelled' &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])
+          )
+        );
+      allow delete: if false;
+    }
+
+    // --- Collection: waitlists (Customer-owned waitlist subscriptions) ---
+    match /waitlists/{waitlistId} {
+      allow get: if isSignedIn() &&
+        isValidId(waitlistId) &&
+        existing().userId == request.auth.uid;
+      allow list: if isSignedIn() &&
+        resource.data.userId == request.auth.uid;
+      allow create: if isVerifiedUser() &&
+        isValidId(waitlistId) &&
+        isValidWaitlist(incoming()) &&
+        incoming().waitlistId == waitlistId &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'active' &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser() &&
+        isValidId(waitlistId) &&
+        isValidWaitlist(incoming()) &&
+        existing().userId == request.auth.uid &&
+        existing().status == 'active' &&
+        incoming().waitlistId == existing().waitlistId &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().status == 'notified' &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+      allow delete: if isVerifiedUser() &&
+        isValidId(waitlistId) &&
+        existing().userId == request.auth.uid;
+    }
+  }
+}

@@ -1,0 +1,6 @@
+{
+  "name": "BorrowedTime",
+  "description": "BorrowedTime – Give Unused Time a Second Chance. Discover and book last-minute cancelled appointment slots across Bengaluru while helping local service providers recover lost revenue.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
